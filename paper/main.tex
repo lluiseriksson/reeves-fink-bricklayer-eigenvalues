@@ -1,0 +1,676 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={Complete Resolution of the Conjecture of Reeves, Farr, Blundell, Gallagher, and Fink on Principal Eigenvalues of a-ary Bricklayer's Graphs},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+
+\title{Complete Resolution of the Conjecture of Reeves, Farr, Blundell, Gallagher, and Fink on Principal Eigenvalues of $a$-ary Bricklayer's Graphs}
+\author{Lluis Eriksson}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Let $a \ge 2$ and $n \ge 1$ be integers, and let $G_{n,a}$ denote the $a$-ary bricklayer's graph on $n$ vertices, namely the induced subgraph of the $d$-dimensional Hamming graph $H_{d,a} = (K_a)^{\Box d}$ (with $a^d \ge n$) on the vertices $\{0, 1, \dots, n-1\}$ whose base-$a$ expansions differ in exactly one digit. Reeves, Farr, Blundell, Gallagher, and Fink (\emph{Discrete Mathematics} 339(4), 2016, pp.\ 1283 to 1290; \texttt{arXiv:1504.03065v2}) proved that the principal adjacency eigenvalue $\lambda_{n,2}$ satisfies $\lambda_{n,2} \le \log_2 n$ with equality if and only if $n$ is a power of $2$, and conjectured that $\lambda_{n,a} \le (a-1)\log_a n$ holds for every alphabet size $a \ge 2$ and every $n \ge 1$, with equality if and only if $n$ is a power of $a$. We resolve this conjecture completely and unconditionally for all $a \ge 2$ and all $n \ge 1$. Our proof uncovers a sharp structural phase transition at alphabet size $a = 5$ governed by the dimensionless parameter $\kappa(a) = (a-1)/(a \ln a)$. For all large alphabets $a \ge 5$ (where $\kappa(a) < 1/2$), decomposing $G_{qa+r,a}$ by its least significant digit and exploiting $S_r \times S_{a-r}$ Perron-Frobenius symmetry reduces the spectral induction to a $2 \times 2$ quotient contraction whose determinant factors exactly as $(AB/\kappa(a))(L(q, r/a) - \kappa(a))$, where $L(q,t) = \mathcal{L}(q+t, q+1) - \mathcal{L}(q, q+t)$ is a difference of classical logarithmic means. Using the integral representation of $\mathcal{L}$, we prove $\partial_t L > 0$ and $\partial_q L(q, 0^+) > 0$, yielding a purely analytic proof with zero computational base cases for all $a \ge 7$, a single two-line integer check ($6^{27} < 7^{25}$) for $a = 6$, and $20$ finite exceptions for $a = 5$. For the small-alphabet regime $a \in \{2, 3, 4\}$ (where $\kappa(a) > 1/2$), we derive the exact diagonal resolvent $R_{d,a}(z)$ of the vertex-transitive Hamming scheme $H_{d,a}$, establish closed-form binomial-reciprocal bounds for the boundary graphs $G_{a^d \pm 1, a}$ valid for all $d \ge 5$ and $d \ge 3$ respectively, and close the $a$-ary geometric staircase from base level $k = 3$ via $48$ exact integer Collatz-Wielandt certificates. All $68$ finite certificates and all rational threshold brackets are verified with zero floating-point arithmetic, cross-checked at $55$-digit precision, and paired with an \texttt{Init}-only Lean~4.36.0 formalization of the algebraic, Collatz-Wielandt, and infinite induction frameworks.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+In mathematical models of neutral evolution on genotype spaces, a genome of length $d$ over an alphabet of size $a \ge 2$ is represented by the $d$-dimensional Hamming graph $H_{d,a} = (K_a)^{\Box d}$, where $K_a$ is the complete graph on $a$ vertices and $\Box$ denotes the Cartesian product \cite{HammackImrichKlavzar2011}. Equivalently, the vertices of $H_{d,a}$ are indexed by the integers $0, 1, \dots, a^d - 1$, and two vertices are adjacent if and only if their base-$a$ expansions differ in exactly one digit. A \emph{neutral network} is an induced subgraph of $H_{d,a}$, and its mutational robustness is proportional to the principal (largest) eigenvalue $\lambda$ of its adjacency matrix \cite{vanNimwegen1999}.
+
+\begin{definition}[Bricklayer's graph $G_{n,a}$ \cite{Reeves2016}]
+\label{def:bricklayer}
+For integers $a \ge 2$ and $n \ge 1$, choose any integer $d \ge 0$ with $a^d \ge n$. The \emph{$a$-ary bricklayer's graph} $G_{n,a}$ is the subgraph of $H_{d,a}$ induced by the vertex set $V(G_{n,a}) = \{0, 1, \dots, n-1\}$. (This graph is independent of the choice of $d \ge \lceil \log_a n \rceil$, since leading zero digits do not affect Hamming distance.) We denote by $A(G_{n,a})$ its $n \times n$ adjacency matrix and by $\lambda_{n,a} = \lambda_{\max}(A(G_{n,a}))$ its principal adjacency eigenvalue.
+\end{definition}
+
+In their 2016 paper in \emph{Discrete Mathematics} \cite{Reeves2016} (preprint \texttt{arXiv:1504.03065v2}, April 2015), Reeves, Farr, Blundell, Gallagher, and Fink proved that for binary hypercubes ($a = 2$) the bricklayer's graphs satisfy $\lambda_{n,2} \le \log_2 n$ for all $n \ge 1$, with equality if and only if $n$ is a power of $2$. At the end of \cite{Reeves2016}, they stated the following conjecture verbatim:
+\begin{quote}
+\emph{``For all graphs $G_{n,a}$, we have $\lambda_{n,a} \le (a-1) \log_a n$, with equality if and only if $n$ is a power of $a$.''}
+\end{quote}
+Subsequent work has investigated spectral bounds for general subgraphs of the binary hypercube \cite{BollobasLeeLetzter2018} and mutational robustness across genotype-phenotype maps \cite{Mohanty2023}. Note that the bound $\lambda \le (a-1)\log_a n$ is genuinely specific to bricklayer's graphs rather than arbitrary $n$-vertex subgraphs of $H_{d,a}$: as already observed in \cite{Reeves2016}, a star $K_{1,20}$ embedded in $H_{20,2}$ has $n = 21$ vertices and spectral radius $\sqrt{20} \approx 4.4721 > \log_2 21 \approx 4.3923$. Meanwhile, Lindsey's edge-isoperimetric theorem \cite{Lindsey1964} implies that $G_{n,a}$ maximizes the number of edges (and hence the average degree) among all $n$-vertex subgraphs of $H_{d,a}$, so $\lambda_{n,a}$ lies strictly above the average degree $2|E(G_{n,a})|/n$ whenever $G_{n,a}$ is irregular, making an upper bound of $(a-1)\log_a n$ substantially sharper than average-degree estimates.
+
+In \cite{Reeves2016}, the binary case $a = 2$ was proved via a geometric staircase argument that reduces all $n \ge 16$ to two boundary families $n = 2^d \pm 1$, handled via custom characteristic-polynomial recurrences. As noted in the source remarks of \cite{Reeves2016}, extending that staircase directly to arbitrary alphabet size $a$ hits a fundamental barrier: at the upper boundary $n = a^d - 1$, the spectral drop $d(a-1) - \lambda_{a^d - 1, a}$ scales as $d(a-1)/a^d$, whereas the staircase shift $(a-1)\log_a(a^d) - (a-1)\log_a(a^d - a)$ scales as $a(a-1)/(a^d \ln a)$. Consequently, the minimum staircase base dimension $k(a)$ grows at least as $a/\ln a$, making a uniform finite base check impossible for all $a \ge 2$ by the staircase method alone.
+
+Our main theorem resolves the conjecture of Reeves, Farr, Blundell, Gallagher, and Fink completely and unconditionally for every alphabet size $a \ge 2$ and every $n \ge 1$.
+
+\begin{theorem}[Main Theorem]
+\label{thm:main}
+For every integer $a \ge 2$ and every integer $n \ge 1$, the principal adjacency eigenvalue $\lambda_{n,a}$ of the $a$-ary bricklayer's graph $G_{n,a}$ satisfies
+\begin{equation}
+\label{eq:main}
+\lambda_{n,a} \le (a - 1)\log_a n,
+\end{equation}
+with equality if and only if $n = a^d$ for some integer $d \ge 0$.
+\end{theorem}
+
+\subsection{Proof Architecture and the Sharp Phase Transition at \texorpdfstring{$a = 5$}{a = 5}}
+
+The key discovery enabling an unconditional proof across all $a \ge 2$ is a two-regime dichotomy governed by the decreasing alphabet parameter
+\begin{equation}
+\label{eq:kappa}
+\kappa(a) := \frac{a - 1}{a \ln a} \qquad (a \ge 2).
+\end{equation}
+Notice that $\kappa(4) = \frac{3}{4 \ln 4} \approx 0.54101 > \frac{1}{2}$, whereas $\kappa(5) = \frac{4}{5 \ln 5} \approx 0.49707 < \frac{1}{2}$ and $\kappa(a) \to 0$ as $a \to \infty$.
+
+\begin{itemize}
+\item \textbf{Regime I ($a \ge 5$, Section~\ref{sec:regime1}):} Decomposing $V(G_{qa+r, a})$ ($q \ge 1$, $1 \le r \le a-1$) by residue modulo $a$ partitions $G_{qa+r, a}$ into $r$ copies of $G_{q+1, a}$ and $a - r$ copies of $G_{q, a}$, invariant under $S_r \times S_{a-r}$. Perron-Frobenius symmetry and a strict Cauchy-Schwarz step yield an exact $2 \times 2$ quotient upper bound $M_2(q, r, a)$. Replacing $\lambda_{q+1,a}$ and $\lambda_{q,a}$ by the inductive target $f_a(m) := (a-1)\log_a m$, the shifted matrix $f_a(qa+r)I_2 - M_2^{\mathrm{ind}}$ is positive definite if and only if
+\[
+L(q, r/a) > \kappa(a), \qquad L(q, t) := \mathcal{L}(q+t, q+1) - \mathcal{L}(q, q+t),
+\]
+where $\mathcal{L}(u,v) = (v-u)/(\ln v - \ln u) = \int_0^1 u^{1-s} v^s \, ds$ is the classical logarithmic mean. Because $L(q,t)$ is completely independent of $a$, strictly increasing in $t \in (0, 1)$, and approaches $1/2$ as $q \to \infty$, this single mechanism yields:
+\begin{enumerate}
+\item a completely analytic proof for all $a \ge 7$ with zero computational base cases beyond $n \le a$;
+\item a completely analytic proof for $a = 6$ needing only the two-line integer check $6^{27} < 7^{25}$ and $R_{1,6}(27/5) = 35/64 < 27/5$ at $n = 7$;
+\item a proof for $a = 5$ valid analytically for all $q \ge 29$, via $12 + 12 + 4$ rational threshold checks for $q \le 28$, and via $20$ explicit finite Collatz-Wielandt certificates for the remaining $n \in \{6, 7, 11, 12, \dots, 81\}$.
+\end{enumerate}
+
+\item \textbf{Regime II ($a \in \{2, 3, 4\}$, Section~\ref{sec:regime2}):} Because $\kappa(a) > 1/2$ for $a \in \{2, 3, 4\}$, the $2 \times 2$ single-coordinate contraction fails asymptotically at $O(q^{-2})$. Precisely in this small-alphabet regime, however, $a / \ln a < 3$, so the $a$-ary geometric staircase succeeds uniformly from base level $k = 3$. Rather than constructing custom polynomial recurrences as in \cite{Reeves2016}, we evaluate the exact diagonal resolvent
+\[
+R_{d,a}(z) := e_0^T \bigl(zI - A(H_{d,a})\bigr)^{-1} e_0 = \frac{1}{a^d} \sum_{k=0}^d \frac{\binom{d}{k}(a-1)^k}{z - \bigl(d(a-1) - ka\bigr)}
+\]
+of the vertex-transitive Hamming scheme $H_{d,a}$. This turns both boundary conditions $G_{a^d - 1, a}$ ($d \ge 5$) and $G_{a^d + 1, a}$ ($d \ge 3$) into short, monotone closed-form inequalities, leaving $48$ finite base checkpoints across $a \in \{2, 3, 4\}$.
+\end{itemize}
+
+Section~\ref{sec:prelim} establishes the basic structural properties of $G_{n,a}$. Sections~\ref{sec:regime1} and \ref{sec:regime2} prove Theorem~\ref{thm:main} in Regimes~I and II. Section~\ref{sec:verification} describes the exact zero-float verification, the $55$-digit independent check, and the honest scope of our \texttt{Init}-only Lean~4.36.0 formalization. Appendix~\ref{app:certificates} prints all $68$ exact integer Collatz-Wielandt certificates in full.
+
+\section{Preliminaries}
+\label{sec:prelim}
+
+Throughout, fix an integer $a \ge 2$ and write
+\[
+f_a(x) := (a - 1)\log_a x = \frac{a - 1}{\ln a} \ln x \qquad (x > 0).
+\]
+We collect four elementary properties of $G_{n,a}$ and $\lambda_{n,a}$ (cf.\ \cite{BrouwerHaemers2012,Reeves2016}).
+
+\begin{lemma}[Connectivity, strict monotonicity, powers of $a$, and Cartesian scaling]
+\label{lem:basic}
+For every integer $a \ge 2$:
+\begin{enumerate}
+\item[(i)] For every $n \ge 1$, the bricklayer's graph $G_{n,a}$ is connected.
+\item[(ii)] For all integers $1 \le n < m$, we have the strict inequality $\lambda_{n,a} < \lambda_{m,a}$.
+\item[(iii)] For every integer $d \ge 0$, $G_{a^d, a} = H_{d,a}$ is $d(a-1)$-regular, so $\lambda_{a^d, a} = d(a-1) = f_a(a^d)$.
+\item[(iv)] For every integer $q \ge 1$, $G_{aq, a} \cong G_{q,a} \Box K_a$, and consequently
+\[
+\lambda_{aq, a} = \lambda_{q, a} + (a - 1).
+\]
+In particular, $\lambda_{aq, a} \le f_a(aq)$ holds if and only if $\lambda_{q,a} \le f_a(q)$, with strict inequality in one if and only if strict inequality holds in the other.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Every vertex $u \in \{0, \dots, n-1\}$ with a nonzero base-$a$ digit $u_j > 0$ is adjacent in $G_{n,a}$ to $u' = u - u_j a^j < u$, which also lies in $\{0, \dots, n-1\}$. Iterating at most $\lfloor \log_a n \rfloor + 1$ times connects $u$ to $0$.
+
+(ii) Since $1 \le n < m$, $G_{n,a}$ is a proper induced subgraph of the connected graph $G_{m,a}$. Let $x \in \R_{>0}^m$ be the unique unit Perron-Frobenius eigenvector of $A(G_{m,a})$, and let $y \in \R_{>0}^n$ be the unit Perron-Frobenius eigenvector of $A(G_{n,a})$, extended by zeros to $\tilde{y} \in \R_{\ge 0}^m$. Then $\lambda_{n,a} = \tilde{y}^T A(G_{m,a}) \tilde{y} \le \lambda_{m,a}$. Equality cannot occur because $x$ is the unique (up to scaling) eigenvector for $\lambda_{m,a}$ and has strictly positive entries whereas $\tilde{y}_{m-1} = 0$.
+
+(iii) Every vertex of $H_{d,a} = (K_a)^{\Box d}$ has exactly $a - 1$ neighbors in each of the $d$ coordinates, so $A(H_{d,a})\mathbf{1} = d(a-1)\mathbf{1}$ and $\lambda_{a^d, a} = d(a-1) = f_a(a^d)$ by Perron-Frobenius.
+
+(iv) Map each vertex $v \in \{0, \dots, aq - 1\}$ to the pair $(\lfloor v/a \rfloor, v \bmod a) \in \{0, \dots, q-1\} \times \{0, \dots, a-1\}$. Two vertices differ in exactly one base-$a$ digit if and only if either their quotients agree and their remainders differ (an edge in $K_a$), or their remainders agree and their quotients differ in one base-$a$ digit (an edge in $G_{q,a}$). Hence $G_{aq, a} \cong G_{q,a} \Box K_a$. Since the adjacency spectrum of a Cartesian product is the Minkowski sum of the factor spectra \cite{BrouwerHaemers2012} and $\lambda_{\max}(K_a) = a - 1$, we obtain $\lambda_{aq, a} = \lambda_{q,a} + (a - 1)$. Finally, $f_a(aq) = f_a(q) + (a - 1)$, proving the equivalence.
+\end{proof}
+
+\begin{lemma}[Base interval $1 \le n \le a$]
+\label{lem:base_small}
+For every $a \ge 2$ and every integer $1 \le n \le a$, we have $\lambda_{n,a} = n - 1 \le f_a(n)$, with equality if and only if $n \in \{1, a\}$.
+\end{lemma}
+
+\begin{proof}
+For $1 \le n \le a$, every vertex in $\{0, \dots, n-1\}$ has only a units digit, so $G_{n,a} = K_n$ and $\lambda_{n,a} = n - 1$. The function $g(x) := f_a(x) - (x - 1)$ satisfies $g(1) = 0$, $g(a) = 0$, and $g''(x) = -(a-1)/(x^2 \ln a) < 0$ for all $x \in [1, a]$. By strict concavity, $g(n) > 0$ for every $n \in \{2, \dots, a-1\}$.
+\end{proof}
+
+\section{Regime I: Exact Quotient-Matrix Contraction for \texorpdfstring{$a \ge 5$}{a >= 5}}
+\label{sec:regime1}
+
+We first prove a strict $2 \times 2$ spectral recursion valid for every $a \ge 2$, $q \ge 1$, and $1 \le r \le a - 1$.
+
+\begin{lemma}[Least-significant-digit symmetry and strict $2 \times 2$ quotient bound]
+\label{lem:2x2}
+Let $a \ge 2$, $q \ge 1$, and $1 \le r \le a - 1$, and set $n = aq + r$. Then
+\begin{equation}
+\label{eq:2x2_bound}
+\lambda_{aq + r, a} < \lambda_{\max}\!\left( M_2(q, r, a) \right), \qquad
+M_2(q, r, a) := \begin{pmatrix} \lambda_{q+1, a} + r - 1 & \sqrt{r(a - r)} \\ \sqrt{r(a - r)} & \lambda_{q, a} + a - r - 1 \end{pmatrix}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Partition $V(G_{aq+r, a}) = \{0, 1, \dots, aq+r-1\}$ according to residue modulo $a$: for each $t \in \{0, \dots, a-1\}$, set $V_t := \{v < aq+r : v \equiv t \pmod a\}$. Then $|V_t| = q + 1$ for $0 \le t \le r - 1$ (each $V_t$ induces a copy of $G_{q+1, a}$ indexed by $u = \lfloor v/a \rfloor \in \{0, \dots, q\}$), while $|V_t| = q$ for $r \le t \le a - 1$ (each $V_t$ induces a copy of $G_{q,a}$ indexed by $u \in \{0, \dots, q-1\}$). Between two distinct slices $V_t$ and $V_{t'}$, two vertices are adjacent if and only if they share the same quotient $u = \lfloor v/a \rfloor$.
+
+Consequently, the product group $S_r \times S_{a-r}$ acts by graph automorphisms on $G_{aq+r, a}$, permuting $\{V_0, \dots, V_{r-1}\}$ and $\{V_r, \dots, V_{a-1}\}$ independently while preserving the quotient index $u$. By Lemma~\ref{lem:basic}(i) and Perron-Frobenius, $A(G_{aq+r, a})$ has a unique unit eigenvector $x \in \R_{>0}^{aq+r}$ for $\lambda_{aq+r, a}$. Automorphism invariance forces $x$ to coincide with a single strictly positive vector $u = (\tilde{u}, u_q) \in \R_{>0}^{q} \times \R_{>0}$ on each of the $r$ slices $V_0, \dots, V_{r-1}$, and with a single strictly positive vector $v \in \R_{>0}^q$ on each of the $a - r$ slices $V_r, \dots, V_{a-1}$.
+
+Normalization $\|x\|_2^2 = 1$ reads $r\|u\|_2^2 + (a-r)\|v\|_2^2 = 1$. Expanding the quadratic form $\lambda_{aq+r, a} = x^T A(G_{aq+r, a}) x$ into intra-slice edges, edges within $\{V_0, \dots, V_{r-1}\}$, edges within $\{V_r, \dots, V_{a-1}\}$, and cross-edges between the two groups (which only exist for quotient indices $0 \le \ell \le q - 1$) gives
+\begin{align*}
+\lambda_{aq+r, a}
+&= r \, u^T A(G_{q+1, a}) u + (a - r) \, v^T A(G_{q, a}) v \\
+&\quad + r(r - 1)\|u\|_2^2 + (a - r)(a - r - 1)\|v\|_2^2 + 2r(a - r) \langle \tilde{u}, v \rangle.
+\end{align*}
+By the Rayleigh quotient on $G_{q+1, a}$ and $G_{q, a}$, we have $u^T A(G_{q+1, a}) u \le \lambda_{q+1, a} \|u\|_2^2$ and $v^T A(G_{q, a}) v \le \lambda_{q, a} \|v\|_2^2$. Moreover, because $u_q > 0$, $\|v\|_2 > 0$, and $r(a - r) > 0$, Cauchy-Schwarz yields the \emph{strict} inequality
+\[
+\langle \tilde{u}, v \rangle \le \|\tilde{u}\|_2 \|v\|_2 = \sqrt{\|u\|_2^2 - u_q^2}\, \|v\|_2 < \|u\|_2 \|v\|_2.
+\]
+Setting $X := \sqrt{r}\|u\|_2 > 0$ and $Y := \sqrt{a-r}\|v\|_2 > 0$, we have $X^2 + Y^2 = 1$ and
+\begin{align*}
+\lambda_{aq+r, a}
+&< (\lambda_{q+1, a} + r - 1) X^2 + (\lambda_{q, a} + a - r - 1) Y^2 + 2\sqrt{r(a - r)} X Y \\
+&= \begin{pmatrix} X & Y \end{pmatrix} M_2(q, r, a) \begin{pmatrix} X \\ Y \end{pmatrix} \le \lambda_{\max}(M_2(q, r, a)).
+\end{align*}
+This proves \eqref{eq:2x2_bound}.
+\end{proof}
+
+Next we translate $\lambda_{\max}(M_2^{\mathrm{ind}}) \le f_a(aq+r)$ into a clean separation between $a$ and $(q, t)$.
+
+\begin{lemma}[Rayleigh-Jensen separation and logarithmic-mean monotonicity]
+\label{lem:separation}
+For real $q \ge 1$ and $t \in (0, 1)$, define
+\begin{equation}
+\label{eq:L_def}
+L(q, t) := \mathcal{L}(q + t, q + 1) - \mathcal{L}(q, q + t)
+= \frac{1 - t}{\ln\!\left(1 + \frac{1 - t}{q + t}\right)} - \frac{t}{\ln\!\left(1 + \frac{t}{q}\right)},
+\end{equation}
+where $\mathcal{L}(u, v) := (v - u)/(\ln v - \ln u)$ ($0 < u < v$) is the logarithmic mean, and set
+\[
+L(q, 0^+) := \lim_{t \to 0^+} L(q, t) = \mathcal{L}(q, q + 1) - q = \frac{1}{\ln(1 + 1/q)} - q.
+\]
+Then:
+\begin{enumerate}
+\item[(i)] For any integer $a \ge 2$, $q \ge 1$, and $1 \le r \le a - 1$, if $\lambda_{q,a} \le f_a(q)$, $\lambda_{q+1, a} \le f_a(q+1)$, and $L(q, r/a) \ge \kappa(a)$, then $\lambda_{aq+r, a} < f_a(aq+r)$ strictly.
+\item[(ii)] For every fixed $q \ge 1$, $t \mapsto L(q, t)$ is strictly increasing on $(0, 1)$, so $L(q, t) > L(q, 0^+)$ for all $t \in (0, 1)$.
+\item[(iii)] The boundary function $q \mapsto L(q, 0^+)$ is strictly increasing on $[1, \infty)$.
+\item[(iv)] The alphabet parameter $a \mapsto \kappa(a) = (a-1)/(a \ln a)$ is strictly decreasing on $[2, \infty)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Set $t := r/a \in (0, 1)$ and let
+\[
+M_2^{\mathrm{ind}} := \begin{pmatrix} f_a(q+1) + r - 1 & \sqrt{r(a - r)} \\ \sqrt{r(a - r)} & f_a(q) + a - r - 1 \end{pmatrix}.
+\]
+Because $\lambda_{q+1, a} \le f_a(q+1)$ and $\lambda_{q,a} \le f_a(q)$, the difference $M_2^{\mathrm{ind}} - M_2(q,r,a)$ is diagonal and positive semidefinite, so $\lambda_{\max}(M_2(q,r,a)) \le \lambda_{\max}(M_2^{\mathrm{ind}})$. Since $f_a(aq+r) = (a-1) + f_a(q+t)$, define $A := f_a(q+1) - f_a(q+t) > 0$ and $B := f_a(q+t) - f_a(q) > 0$. The shifted matrix $S := f_a(aq+r)I_2 - M_2^{\mathrm{ind}}$ takes the form
+\[
+S = \begin{pmatrix} (a - r) - A & -\sqrt{r(a - r)} \\ -\sqrt{r(a - r)} & r + B \end{pmatrix}.
+\]
+We verify that $S$ is positive semidefinite. First, using $\ln(1 + u) < u$ for $u > 0$ and $q + t > 1$,
+\[
+A = \frac{a - 1}{\ln a}\ln\!\left(1 + \frac{1 - t}{q + t}\right)
+< \frac{a - 1}{\ln a} \cdot \frac{1 - t}{q + t}
+< \frac{a - 1}{\ln a}(1 - t) = (a - r)\kappa(a).
+\]
+By part (iv) below, $\kappa(a) \le \kappa(2) = \frac{1}{2\ln 2} = \frac{1}{\ln 4} < 1$ (since $4 > e$), so $d_1 := (a - r) - A > 0$. Second, setting $c := (a-1)/\ln a = a \kappa(a)$, we have $\ln((q+1)/(q+t)) = A/c$ and $\ln((q+t)/q) = B/c$, hence
+\[
+L(q, t) = \frac{c(1 - t)}{A} - \frac{c t}{B} = \frac{c\bigl((1 - t)B - t A\bigr)}{AB}.
+\]
+Using $a/c = 1/\kappa(a)$, $a(1-t) = a - r$, and $at = r$, the determinant of $S$ expands as
+\[
+\det S = \bigl((a - r) - A\bigr)(r + B) - r(a - r)
+= (a - r)B - rA - AB
+= \frac{AB}{\kappa(a)}\bigl(L(q, t) - \kappa(a)\bigr) \ge 0.
+\]
+By the sum-of-squares identity $d_1 (d_1 X^2 + (r+B) Y^2 - 2\sqrt{r(a-r)}XY) = (d_1 X - \sqrt{r(a-r)}Y)^2 + (\det S) Y^2 \ge 0$ (also formally verified over $\Z$ in Lean~4, Section~\ref{sec:verification}), we conclude $S \succeq 0$, so $\lambda_{\max}(M_2^{\mathrm{ind}}) \le f_a(aq+r)$. Combining with the strict inequality of Lemma~\ref{lem:2x2} yields $\lambda_{aq+r, a} < \lambda_{\max}(M_2(q,r,a)) \le \lambda_{\max}(M_2^{\mathrm{ind}}) \le f_a(aq+r)$.
+
+(ii) Recall the classical integral identity for $0 < u < v$:
+\[
+\int_0^1 u^{1-s} v^s \, ds = u \int_0^1 \left(\frac{v}{u}\right)^s ds = u \left[\frac{(v/u)^s}{\ln(v/u)}\right]_0^1 = \frac{v - u}{\ln v - \ln u} = \mathcal{L}(u, v).
+\]
+Hence, for every fixed $q \ge 1$ and $t \in (0, 1)$,
+\[
+L(q, t) = \int_0^1 \Bigl((q + t)^{1-s}(q + 1)^s - q^{1-s}(q + t)^s\Bigr) ds.
+\]
+Differentiating under the integral sign with respect to $t$ (justified on every compact subinterval of $(0, 1)$ by continuity of the partial derivative) and substituting $s \mapsto 1 - s$ in the second term yields
+\begin{align*}
+\frac{\partial L}{\partial t}(q, t)
+&= \int_0^1 \Bigl((1 - s)(q + t)^{-s}(q + 1)^s - s q^{1-s}(q + t)^{s-1}\Bigr) ds \\
+&= \int_0^1 (1 - s)\left(\left(\frac{q + 1}{q + t}\right)^s - \left(\frac{q}{q + t}\right)^s\right) ds > 0,
+\end{align*}
+because $q + 1 > q > 0$ implies the integrand is strictly positive on $(0, 1)$. Taking $t \to 0^+$ (note $\lim_{t \to 0^+} t/\ln(1 + t/q) = q$) gives $L(q, t) > L(q, 0^+)$.
+
+(iii) By the integral representation,
+\[
+L(q, 0^+) = \mathcal{L}(q, q + 1) - q = \int_0^1 q\bigl((1 + 1/q)^s - 1\bigr) ds.
+\]
+For each fixed $s \in (0, 1)$, the map $\phi_s(u) := (1 + u)^s$ is strictly concave on $(0, \infty)$ ($\phi_s''(u) = s(s-1)(1+u)^{s-2} < 0$), so its difference quotient $(\phi_s(u) - \phi_s(0))/u = ((1+u)^s - 1)/u$ is strictly decreasing in $u > 0$. Setting $u = 1/q$, the integrand is strictly increasing in $q > 0$, whence $q \mapsto L(q, 0^+)$ is strictly increasing on $[1, \infty)$.
+
+(iv) For real $x > 1$, $\frac{d}{dx}\left(\frac{x-1}{x \ln x}\right) = \frac{\ln x - (x - 1)}{x^2 (\ln x)^2} < 0$, since $\ln x < x - 1$ for all $x > 1$.
+\end{proof}
+
+\begin{proposition}[Complete resolution for Regime I: $a \ge 5$]
+\label{prop:regime1}
+Theorem~\ref{thm:main} holds for every integer $a \ge 5$ and every integer $n \ge 1$.
+\end{proposition}
+
+\begin{proof}
+We proceed by strong induction on $n \ge 1$ for each fixed $a \ge 5$. For $1 \le n \le a$, the claim holds by Lemma~\ref{lem:base_small}. Now let $n > a$ and write $n = aq + r$ with $q \ge 1$ and $0 \le r \le a - 1$. If $r = 0$, then $n = aq$ is a power of $a$ if and only if $q$ is a power of $a$, and the claim follows immediately from Lemma~\ref{lem:basic}(iv) and the induction hypothesis at $q < n$.
+
+Assume henceforth that $1 \le r \le a - 1$, so $n = aq + r$ is not a power of $a$. Since $q < q + 1 < aq + r = n$, the induction hypothesis gives $\lambda_{q,a} \le f_a(q)$ and $\lambda_{q+1, a} \le f_a(q+1)$. By Lemma~\ref{lem:separation}(i), it suffices to verify either $L(q, r/a) > \kappa(a)$ or $\lambda_{aq+r, a} < f_a(aq+r)$ directly. We treat three subcases, using exact rational $\operatorname{artanh}$-series brackets verified in \texttt{verify/verify\_zero\_float.py} (Section~\ref{sec:verification}):
+
+\emph{Subcase 1: $a \ge 7$.} By Lemma~\ref{lem:separation}(ii, iii, iv), for every $q \ge 1$ and $1 \le r \le a - 1$,
+\[
+L(q, r/a) > L(q, 0^+) \ge L(1, 0^+) = \frac{1}{\ln 2} - 1 > 0.4426950408 > 0.4404842935 > \kappa(7) \ge \kappa(a).
+\]
+Thus Lemma~\ref{lem:separation}(i) applies unconditionally for all $q \ge 1$ and $1 \le r \le a - 1$, with zero computational base cases beyond $n \le a$.
+
+\emph{Subcase 2: $a = 6$.} By exact rational brackets, $\kappa(6) < 0.4650921888$.
+\begin{itemize}
+\item For all $q \ge 2$ and $1 \le r \le 5$: $L(q, r/6) > L(2, 0^+) = \frac{1}{\ln(3/2)} - 2 > 0.4663034623 > \kappa(6)$.
+\item For $q = 1$ and $r \in \{2, 3, 4, 5\}$: $r/6 \ge 1/3$, so by Lemma~\ref{lem:separation}(ii), $L(1, r/6) \ge L(1, 1/3) > 0.4855158093 > \kappa(6)$.
+\item For $(q, r) = (1, 1)$, i.e.\ $n = 7$: $G_{7,6}$ consists of $H_{1,6} = K_6$ with a single pendant vertex attached to vertex $0$. By the Schur complement formula (Lemma~\ref{lem:resolvent} below at $d = 1, a = 6$), $\lambda_{7,6}$ is the unique root $> 5$ of $z = R_{1,6}(z) = \frac{1}{6}\left(\frac{1}{z-5} + \frac{5}{z+1}\right)$. Evaluating at $z_0 = 27/5 > 5$ yields
+\[
+R_{1,6}(27/5) = \frac{1}{6}\left(\frac{5}{2} + \frac{25}{32}\right) = \frac{35}{64} < \frac{27}{5},
+\]
+so $\lambda_{7,6} < 27/5$. On the other hand, $27/5 < 5\log_6 7$ is equivalent to the exact integer inequality
+\[
+6^{27} = 1023490369077469249536 < 1341068619663964900807 = 7^{25},
+\]
+which holds (and is kernel-verified in Lean~4 as \texttt{cert\_a6\_n7\_exp}). Hence $\lambda_{7,6} < f_6(7)$.
+\end{itemize}
+
+\emph{Subcase 3: $a = 5$.} Here $\kappa(5) < 0.4970679477$.
+\begin{itemize}
+\item For all $q \ge 29$ and $1 \le r \le 4$: $L(q, r/5) > L(29, 0^+) = \frac{1}{\ln(30/29)} - 29 > 0.4971749248 > \kappa(5)$.
+\item For $17 \le q \le 28$ and $1 \le r \le 4$: direct rational evaluation at $t = 1/5$ gives $L(q, r/5) \ge L(q, 1/5) \ge L(17, 1/5) > 0.4971642130 > \kappa(5)$.
+\item For $5 \le q \le 16$ and $r \in \{2, 3, 4\}$: $L(q, r/5) \ge L(q, 2/5) \ge L(5, 2/5) > 0.4972980634 > \kappa(5)$.
+\item For $1 \le q \le 4$ and $r \in \{3, 4\}$: $L(q, r/5) \ge L(q, 3/5) \ge L(1, 3/5) > 0.5159821599 > \kappa(5)$.
+\item The only remaining pairs $(q, r)$ are the $20$ integers
+\[
+n \in \{6, 7, 11, 12, 16, 17, 21, 22, 26, 31, 36, 41, 46, 51, 56, 61, 66, 71, 76, 81\}.
+\]
+For every one of these $20$ graphs, Table~\ref{tab:certs-a2-a5} in Appendix~\ref{app:certificates} gives an explicit positive integer Collatz-Wielandt certificate $(p, q, v)$ certifying $\lambda_{n,5} \le p/q < 4\log_5 n$ via $5^p < n^{4q}$ (Lemma~\ref{lem:cw} below).
+\end{itemize}
+By strong induction (formalized in Lean~4 as \texttt{quotient\_contraction\_induction}), Theorem~\ref{thm:main} holds for all $a \ge 5$ and all $n \ge 1$.
+\end{proof}
+
+\section{Regime II: Exact Hamming-Scheme Resolvent and \texorpdfstring{$a$}{a}-ary Staircase for \texorpdfstring{$a \in \{2, 3, 4\}$}{a in \{2, 3, 4\}}}
+\label{sec:regime2}
+
+For $a \in \{2, 3, 4\}$, we have $\kappa(a) > 1/2$ (specifically $\kappa(4) > 0.5410106403$), so $L(q, r/a) < \kappa(a)$ for all sufficiently large $q$. Instead, we combine an $a$-ary generalization of the geometric staircase of \cite{Reeves2016} with exact closed-form bounds from the diagonal resolvent of $H_{d,a}$.
+
+\begin{lemma}[$a$-ary geometric staircase reduction]
+\label{lem:staircase}
+Fix $a \in \{2, 3, 4\}$. Suppose that:
+\begin{enumerate}
+\item[(B1)] $\lambda_{n,a} < f_a(n)$ for all non-powers $n \in \{a + 1, \dots, a^3 - 1\}$;
+\item[(B2)] $\lambda_{n,a} < f_a(n - 1)$ for all $n \in \{a^3 + 2, \dots, a^4 - 1\}$;
+\item[(C3)] $\lambda_{a^d - 1, a} < f_a(a^d - a)$ for every integer $d \ge 5$;
+\item[(C4)] $\lambda_{a^d + 1, a} < f_a(a^d + 1/a)$ for every integer $d \ge 3$.
+\end{enumerate}
+Then Theorem~\ref{thm:main} holds for this alphabet size $a$ and all $n \ge 1$.
+\end{lemma}
+
+\begin{proof}
+For $1 \le n \le a$, the result holds by Lemma~\ref{lem:base_small}. Powers $n = a^d$ satisfy $\lambda_{a^d, a} = f_a(a^d)$ by Lemma~\ref{lem:basic}(iii). For non-powers $n < a^3$, the bound holds by (B1), and for $n = a^3 + 1$, it follows from (C4) at $d = 3$ since $f_a(a^3 + 1/a) < f_a(a^3 + 1)$.
+
+It remains to prove by induction on $k \ge 3$ that
+\begin{equation}
+\label{eq:staircase_IH}
+\lambda_{m,a} < f_a(m - 1) \qquad \text{for all } a^k + 2 \le m \le a^{k+1} - 1,
+\end{equation}
+which immediately implies $\lambda_{m,a} < f_a(m)$ on $[a^k + 2, a^{k+1} - 1]$, while $m = a^k + 1$ is covered by (C4) at $d = k \ge 3$. The base case $k = 3$ is precisely (B2). Assuming \eqref{eq:staircase_IH} at level $k \ge 3$, consider any $m \in [a^{k+1} + 2, a^{k+2} - 1]$:
+\begin{itemize}
+\item \emph{Lower strip ($a^{k+1} + 2 \le m \le a^{k+1} + a$):} By Lemma~\ref{lem:basic}(ii, iv) and (C4) at $d = k \ge 3$,
+\[
+\lambda_{m,a} \le \lambda_{a^{k+1} + a, a} = \lambda_{a^k + 1, a} + (a - 1) < f_a(a^k + 1/a) + (a - 1) = f_a(a^{k+1} + 1) \le f_a(m - 1).
+\]
+\item \emph{Interior ($a^{k+1} + a + 1 \le m \le a^{k+2} - a$):} Let $n := \lceil m/a \rceil$, so $a^k + 2 \le n \le a^{k+1} - 1$ and $an - a \le m - 1 < m \le an$. By Lemma~\ref{lem:basic}(ii, iv) and \eqref{eq:staircase_IH} at $n$,
+\[
+\lambda_{m,a} \le \lambda_{an, a} = \lambda_{n,a} + (a - 1) < f_a(n - 1) + (a - 1) = f_a(an - a) \le f_a(m - 1).
+\]
+\item \emph{Upper strip ($a^{k+2} - a + 1 \le m \le a^{k+2} - 1$):} By Lemma~\ref{lem:basic}(ii) and (C3) at $d = k + 2 \ge 5$,
+\[
+\lambda_{m,a} \le \lambda_{a^{k+2} - 1, a} < f_a(a^{k+2} - a) \le f_a(m - 1).
+\]
+\end{itemize}
+This closes the induction (formalized in Lean~4 as \texttt{staircase\_induction\_levels}) and establishes Theorem~\ref{thm:main} for $a$.
+\end{proof}
+
+We now prove the infinite boundary families (C3) and (C4) analytically via the diagonal resolvent of $H_{d,a}$.
+
+\begin{lemma}[Exact diagonal resolvent of the Hamming graph $H_{d,a}$]
+\label{lem:resolvent}
+For every integer $a \ge 2$ and $d \ge 1$, the diagonal resolvent $R_{d,a}(z) := e_0^T (zI - A(H_{d,a}))^{-1} e_0$ of $H_{d,a} = (K_a)^{\Box d}$ is given for all $z \notin \{d(a-1) - ka : 0 \le k \le d\}$ by
+\begin{equation}
+\label{eq:R_formula}
+R_{d,a}(z) = \frac{1}{a^d} \sum_{k=0}^d \frac{\binom{d}{k}(a - 1)^k}{z - \bigl(d(a - 1) - ka\bigr)}.
+\end{equation}
+Furthermore:
+\begin{enumerate}
+\item[(i)] $\lambda_{a^d - 1, a}$ is the unique root of $R_{d,a}(z) = 0$ in $(d(a-1) - a, \, d(a-1))$, and for any $z_m \in (d(a-1) - a, \, d(a-1))$ we have $\lambda_{a^d - 1, a} < z_m$ if and only if $R_{d,a}(z_m) < 0$.
+\item[(ii)] $\lambda_{a^d + 1, a}$ is the unique root of $z = R_{d,a}(z)$ in $(d(a-1), \infty)$, and for any $z_p > d(a-1)$ we have $\lambda_{a^d + 1, a} < z_p$ if and only if $R_{d,a}(z_p) < z_p$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $K_a$ has eigenvalues $a - 1$ (multiplicity $1$) and $-1$ (multiplicity $a - 1$), the Cartesian power $H_{d,a} = (K_a)^{\Box d}$ has eigenvalues $\mu_k = d(a-1) - ka$ with multiplicities $\binom{d}{k}(a-1)^k$ for $k = 0, 1, \dots, d$ \cite{BrouwerHaemers2012}. Because $H_{d,a}$ is vertex-transitive, all $a^d$ diagonal entries of $(zI - A(H_{d,a}))^{-1}$ are equal, hence equal to $\frac{1}{a^d}\operatorname{tr}(zI - A(H_{d,a}))^{-1}$, yielding \eqref{eq:R_formula}.
+
+(i) Because $G_{a^d - 1, a}$ is isomorphic to $H_{d,a} \setminus \{0\}$ (by vertex-transitivity of $H_{d,a}$, removing $a^d - 1$ is isomorphic to removing $0$), Cramer's rule gives the cofactor identity
+\[
+\det\bigl(zI - A(G_{a^d - 1, a})\bigr) = \det\bigl(zI - A(H_{d,a})\bigr) \cdot R_{d,a}(z).
+\]
+By Cauchy interlacing (or Lemma~\ref{lem:basic}(ii) together with interlacing of the top two eigenvalues $\mu_0 = d(a-1)$ and $\mu_1 = d(a-1) - a$), $\lambda_{a^d - 1, a} \in (\mu_1, \mu_0)$ is a root of $R_{d,a}(z) = 0$. On $(\mu_1, \mu_0)$, every term in \eqref{eq:R_formula} has negative derivative, so $R_{d,a}(z)$ decreases strictly from $+\infty$ to $-\infty$. Thus $\lambda_{a^d - 1, a}$ is its unique root on $(\mu_1, \mu_0)$ and $\lambda_{a^d - 1, a} < z_m \iff R_{d,a}(z_m) < 0$.
+
+(ii) The graph $G_{a^d + 1, a}$ is obtained from $H_{d,a}$ by adjoining vertex $a^d = (1, 0, \dots, 0)_a$, whose sole neighbor in $\{0, \dots, a^d - 1\}$ is vertex $0 = (0, \dots, 0)_a$. Applying the block Schur complement formula to $zI - A(G_{a^d+1,a}) = \begin{pmatrix} z & -e_0^T \\ -e_0 & zI - A(H_{d,a}) \end{pmatrix}$ for $z > d(a-1)$ gives
+\[
+\det\bigl(zI - A(G_{a^d + 1, a})\bigr) = \det\bigl(zI - A(H_{d,a})\bigr) \cdot \bigl(z - R_{d,a}(z)\bigr).
+\]
+By Lemma~\ref{lem:basic}(ii), $\lambda_{a^d + 1, a} > d(a-1)$, and on $(d(a-1), \infty)$ the function $z - R_{d,a}(z)$ increases strictly from $-\infty$ to $+\infty$. Hence $\lambda_{a^d + 1, a}$ is its unique root in $(d(a-1), \infty)$, and $\lambda_{a^d + 1, a} < z_p \iff R_{d,a}(z_p) < z_p$.
+\end{proof}
+
+\begin{proposition}[Analytic verification of boundary conditions (C3) and (C4)]
+\label{prop:boundaries}
+For every $a \in \{2, 3, 4\}$:
+\begin{enumerate}
+\item[(i)] Condition (C4) holds for all $d \ge 3$: $\lambda_{a^d + 1, a} < f_a(a^d + 1/a)$.
+\item[(ii)] Condition (C3) holds for all $d \ge 5$: $\lambda_{a^d - 1, a} < f_a(a^d - a)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) Write $z_p := f_a(a^d + 1/a) = d(a-1) + \epsilon$, where $\epsilon := \frac{a-1}{\ln a}\ln(1 + a^{-(d+1)}) > 0$. By the elementary bound $\ln(1 + y) = \int_0^y \frac{ds}{1+s} > \frac{y}{1+y}$ for $y > 0$, we have $\epsilon > \frac{a-1}{\ln a}\cdot \frac{1}{a^{d+1}+1}$, so
+\[
+\frac{1}{a^d \epsilon} < \frac{(a + a^{-d})\ln a}{a - 1}.
+\]
+In the $k \ge 1$ terms of \eqref{eq:R_formula}, every denominator satisfies $ka + \epsilon > a$, while $\sum_{k=1}^d \binom{d}{k}(a-1)^k = a^d - 1 < a^d$. Therefore,
+\[
+R_{d,a}(z_p) = \frac{1}{a^d \epsilon} + \frac{1}{a^d}\sum_{k=1}^d \frac{\binom{d}{k}(a-1)^k}{ka + \epsilon}
+< \frac{(a + a^{-d})\ln a}{a - 1} + \frac{1}{a} =: R_{\mathrm{ub}}(d, a).
+\]
+As $d$ increases, $R_{\mathrm{ub}}(d, a)$ strictly decreases while $z_p > d(a-1)$ strictly increases. At $d = 3$, exact rational verification in \texttt{verify/verify\_zero\_float.py} gives:
+\[
+R_{\mathrm{ub}}(3, 2) < 1.972938 < 3, \qquad
+R_{\mathrm{ub}}(3, 3) < 2.001597 < 6, \qquad
+R_{\mathrm{ub}}(3, 4) < 2.105613 < 9.
+\]
+Hence $R_{d,a}(z_p) < z_p$ for all $d \ge 3$ and $a \in \{2, 3, 4\}$, proving (C4) by Lemma~\ref{lem:resolvent}(ii).
+
+(ii) Write $z_m := f_a(a^d - a) = d(a-1) - \delta$, where $\delta := \frac{a-1}{\ln a}\ln\!\left(\frac{1}{1 - a^{1-d}}\right) > 0$. Using $-\ln(1 - x) = \int_0^x \frac{ds}{1-s} < \frac{x}{1-x}$ for $x \in (0, 1)$ with $x = a^{1-d}$, we obtain
+\begin{equation}
+\label{eq:delta_max}
+\delta < \delta_{\max}(d, a) := \frac{a - 1}{\ln a}\cdot \frac{a^{1-d}}{1 - a^{1-d}},
+\qquad
+\frac{1}{a^d \delta} > \mathrm{rhs}_{\mathrm{lb}}(d, a) := \frac{\ln a}{a(a - 1)}\bigl(1 - a^{1-d}\bigr).
+\end{equation}
+For $d \ge 5$ and $a \in \{2, 3, 4\}$, $\delta_{\max}(d, a) \le \delta_{\max}(5, a) < 0.096180 < a$, so $z_m \in (d(a-1)-a, \, d(a-1))$. By Lemma~\ref{lem:resolvent}(i), $R_{d,a}(z_m) < 0$ is equivalent to
+\[
+S_{d,a}(\delta) := \frac{1}{a^d}\sum_{k=1}^d \frac{\binom{d}{k}(a - 1)^k}{ka - \delta} < \frac{1}{a^d \delta}.
+\]
+For every $k \ge 1$, $ka - \delta = k(a - \delta/k) \ge k(a - \delta_{\max}(d, a))$, and furthermore
+\[
+\frac{1}{k} \le \frac{1}{k + 1} + \frac{2}{(k + 1)(k + 2)} + \frac{1}{6}\mathbf{1}_{k=1},
+\]
+which holds with equality at $k = 1$ ($1 = 1/2 + 2/6 + 1/6$) and for $k \ge 2$ because $\frac{1}{k} - \frac{1}{k+1} = \frac{k+2}{k(k+1)(k+2)} \le \frac{2}{(k+1)(k+2)}$ as $k + 2 \le 2k$ (verified in Lean~4 as \texttt{reciprocal\_two\_term\_bound}). Applying the exact binomial identities
+\begin{align*}
+\frac{1}{a^d}\sum_{k=1}^d \frac{\binom{d}{k}(a-1)^k}{k+1}
+&= \frac{a^{d+1} - 1 - (d+1)(a-1)}{(d+1)(a-1)a^d} < \frac{a}{(d+1)(a-1)}, \\
+\frac{1}{a^d}\sum_{k=1}^d \frac{\binom{d}{k}(a-1)^k}{(k+1)(k+2)}
+&= \frac{a^{d+2} - 1 - (d+2)(a-1) - \binom{d+2}{2}(a-1)^2}{(d+1)(d+2)(a-1)^2 a^d} < \frac{a^2}{(d+1)(d+2)(a-1)^2},
+\end{align*}
+together with the $k = 1$ probability term $d(a-1)/a^d$, yields
+\[
+S_{d,a}(\delta) < S_{\mathrm{ub}}(d, a) := \frac{1}{a - \delta_{\max}(d, a)}
+\left(\frac{a}{(d+1)(a-1)} + \frac{2 a^2}{(d+1)(d+2)(a-1)^2} + \frac{d(a-1)}{6 a^d}\right).
+\]
+For $d \ge 5$ and $a \ge 2$, every factor of $S_{\mathrm{ub}}(d, a)$ is strictly decreasing in $d$ (in particular $\frac{(d+1)/a^{d+1}}{d/a^d} = \frac{d+1}{da} \le \frac{6}{10} < 1$), while $\mathrm{rhs}_{\mathrm{lb}}(d, a)$ is strictly increasing in $d$. At $d = 5$, exact rational verification in \texttt{verify/verify\_zero\_float.py} gives:
+\begin{align*}
+a = 2: &\quad \delta_{\max}(5,2) < 0.096180, \quad S_{\mathrm{ub}}(5,2) < 0.288815 < 0.324912 < \mathrm{rhs}_{\mathrm{lb}}(5,2), \\
+a = 3: &\quad \delta_{\max}(5,3) < 0.022756, \quad S_{\mathrm{ub}}(5,3) < 0.122262 < 0.180841 < \mathrm{rhs}_{\mathrm{lb}}(5,3), \\
+a = 4: &\quad \delta_{\max}(5,4) < 0.008487, \quad S_{\mathrm{ub}}(5,4) < 0.077495 < 0.115073 < \mathrm{rhs}_{\mathrm{lb}}(5,4).
+\end{align*}
+Consequently $S_{d,a}(\delta) < S_{\mathrm{ub}}(d, a) < \mathrm{rhs}_{\mathrm{lb}}(d, a) < (a^d \delta)^{-1}$ for all $d \ge 5$ and $a \in \{2, 3, 4\}$, proving (C3).
+\end{proof}
+
+\subsection{Exact Integer Collatz-Wielandt Certification of Base Cases}
+
+To verify (B1) and (B2) for $a \in \{2, 3, 4\}$ (and the $20$ finite exceptions for $a = 5$) without any floating-point approximation, we exploit the coordinate-symmetry orbit quotient of $G_{n,a}$ and the Collatz-Wielandt theorem.
+
+\begin{lemma}[Equitable quotient and integer Collatz-Wielandt certificate]
+\label{lem:cw}
+Let $a \ge 2$, $n \ge 2$, and write $n = \sum_{j=0}^{L-1} c_j a^j$ in base $a$ with $c_{L-1} > 0$.
+\begin{enumerate}
+\item[(i)] The product group $\prod_{j=0}^{L-1} \bigl(\mathrm{Sym}(\{0, \dots, c_j - 1\}) \times \mathrm{Sym}(\{c_j + 1, \dots, a - 1\})\bigr)$ acting coordinatewise on base-$a$ digits preserves $V(G_{n,a}) = \{0, \dots, n-1\}$ and induces an equitable partition $V(G_{n,a}) = \bigsqcup_{i=1}^m O_i$ with nonnegative integer quotient matrix $Q_{n,a} \in \Z_{\ge 0}^{m \times m}$.
+\item[(ii)] If $v \in \Z_{>0}^m$ and positive integers $p, q$ satisfy
+\begin{equation}
+\label{eq:cw_int}
+q \sum_{j=1}^m (Q_{n,a})_{ij} v_j \le p v_i \quad (\forall\, 1 \le i \le m)
+\qquad\text{and}\qquad
+a^p < M^{q(a - 1)}
+\end{equation}
+for some integer $M \ge 2$, then $\lambda_{n,a} \le p/q < f_a(M)$. Moreover, by Lemma~\ref{lem:basic}(ii), every integer $n' \in [m_{\mathrm{lo}}, n]$ automatically satisfies $\lambda_{n', a} \le \lambda_{n,a} < f_a(M)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) For each coordinate $j$, permuting digits strictly below $c_j$ among themselves and digits strictly above $c_j$ among themselves preserves the lexicographical inequality $u < n$ as well as Hamming distance~$1$. Hence the orbit partition is equitable: for every $u \in O_i$, the number of neighbors of $u$ in $O_j$ equals a constant $(Q_{n,a})_{ij}$.
+
+(ii) Lift $v$ to the positive vector $\tilde{v} \in \Z_{>0}^n$ defined by $\tilde{v}_u = v_i$ for $u \in O_i$. By equitability, $(A(G_{n,a})\tilde{v})_u = (Q_{n,a} v)_i \le (p/q) \tilde{v}_u$ for all $u \in V(G_{n,a})$. Let $x \in \R_{>0}^n$ be the positive Perron-Frobenius eigenvector of $A(G_{n,a})$. Taking inner products with $x$ and using symmetry of $A(G_{n,a})$ gives
+\[
+\lambda_{n,a} \langle x, \tilde{v} \rangle = \langle A(G_{n,a}) x, \tilde{v} \rangle = \langle x, A(G_{n,a})\tilde{v} \rangle \le \frac{p}{q} \langle x, \tilde{v} \rangle,
+\]
+and dividing by $\langle x, \tilde{v} \rangle > 0$ yields $\lambda_{n,a} \le p/q$ (also proved in general dimension in Lean~4 as \texttt{collatz\_wielandt\_upper\_bound}). Finally, taking $\log_a$ of $a^p < M^{q(a-1)}$ gives $p/q < (a-1)\log_a M = f_a(M)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+For $a \ge 5$, Theorem~\ref{thm:main} is proved by Proposition~\ref{prop:regime1}. For $a \in \{2, 3, 4\}$, conditions (C3) and (C4) of Lemma~\ref{lem:staircase} are proved by Proposition~\ref{prop:boundaries}, while conditions (B1) and (B2) are certified by the $48$ exact integer Collatz-Wielandt certificates ($10$ for $a=2$, $17$ for $a=3$, and $21$ for $a=4$) printed in full in Appendix~\ref{app:certificates} and verified directly against both $Q_{n,a}$ and the full adjacency matrix $A(G_{n,a})$ in pure integer arithmetic by \texttt{verify/verify\_zero\_float.py}. Thus Lemma~\ref{lem:staircase} completes the proof for all $a \in \{2, 3, 4\}$ and all $n \ge 1$.
+\end{proof}
+
+\section{Computational Verification and Lean 4 Formalization Scope}
+\label{sec:verification}
+
+The complete verification artifact is archived in a public MIT-licensed repository (\url{https://github.com/lluiseriksson/reeves-fink-bricklayer-eigenvalues}) with automated continuous integration and four independent layers:
+\begin{enumerate}
+\item \textbf{Zero-float exact verification (\texttt{verify/verify\_zero\_float.py}):} An AST self-audit confirms $(0, 0, 0)$ floating-point literals, float/complex calls, and floating-point module imports across \texttt{verify\_zero\_float.py} and \texttt{certificates.py}. All logarithms in Propositions~\ref{prop:regime1} and \ref{prop:boundaries} are bracketed using the rational $\operatorname{artanh}$ series $\ln r = 2\sum_{m=0}^\infty x^{2m+1}/(2m+1)$ ($x = (r-1)/(r+1) \in (0, 1)$, asserted on every call) with the rigorous geometric tail bound $2 x^{2K+1}/((2K+1)(1-x^2))$. Every one of the $68$ Collatz-Wielandt certificates is checked both on $Q_{n_{\mathrm{hi}}, a}$ and by direct full-graph matrix-vector multiplication on $A(G_{n_{\mathrm{hi}}, a})$ (verifying equitability entrywise), together with pure integer exponentiation $a^p < M^{q(a-1)}$ and gap-free coverage of $[a+1, a^3-1] \setminus \{a^2\}$ and $[a^3+2, a^4-1]$.
+\item \textbf{High-precision cross-check (\texttt{verify/hp\_check.py}):} Independently computes principal eigenvalues of all $68$ checkpoint graphs at $55$-digit \texttt{mpmath} precision, confirms $\lambda_{n_{\mathrm{hi}}, a} \le p/q < f_a(M)$ on every checkpoint, and verifies all Regime~I thresholds and Regime~II resolvent inequalities through $d = 25$ (\texttt{HP\_ALL\_PASS}).
+\item \textbf{Adversarial test suite (\texttt{tests/test\_verification.py}):} Executed under \texttt{pytest -W error}, including negative controls that perturb a Collatz-Wielandt numerator, corrupt a vector entry, insert a zero vector coordinate, verify the sharp Regime~I failure $\kappa(4) > 1/2$, verify tightness of $S_{\mathrm{ub}}(4, 2) > \mathrm{rhs}_{\mathrm{lb}}(4, 2)$, and confirm that the non-bricklayer star $K_{1,20} \subset H_{20,2}$ violates $\log_2 21$.
+\item \textbf{Lean~4.36.0 \texttt{Init}-only formalization (\texttt{lean/}):} Compiled in strict warning-as-error mode (\texttt{-DwarningAsError=true}) with zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}. Running \texttt{lake env lean} on \texttt{AuditAxioms.lean} verifies that every formalized theorem relies only on standard axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$ and uses no \texttt{Classical.choice}. Table~\ref{tab:lean-scope} lists the correspondence between paper components and Lean declarations.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact correspondence between mathematical components of this paper and kernel-checked Lean~4.36.0 (\texttt{Init}-only) declarations. Every listed declaration depends only on standard axioms $\subseteq \{\texttt{propext}, \texttt{Quot.sound}\}$.}
+\label{tab:lean-scope}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{6.2cm} >{\raggedright\arraybackslash}p{4.6cm} @{}}
+\toprule
+Paper Result & Lean~4 Declaration (\texttt{BricklayerEigenvalues}) & Formalization Scope \\
+\midrule
+Lemma~\ref{lem:separation}(i) ($2 \times 2$ SOS / det) & \texttt{two\_by\_two\_sos\_identity}, \texttt{two\_by\_two\_rayleigh\_psd}, \texttt{rayleigh\_jensen\_det\_identity} & Exact integer sum-of-squares positivity and determinant expansion \\
+Proposition~\ref{prop:regime1} (Regime~I induction) & \texttt{quotient\_contraction\_induction}, \texttt{isPowerOf\_dec} & Abstract strong induction over all $n \ge 1$ (powers vs.\ non-powers) \\
+Lemma~\ref{lem:staircase} ($a$-ary staircase) & \texttt{staircase\_induction\_levels} & Abstract multi-strip staircase induction over all levels $k \ge k_0$ \\
+Proposition~\ref{prop:boundaries}(ii) (reciprocal bound) & \texttt{reciprocal\_two\_term\_bound}, \texttt{reciprocal\_k1\_exact} & Cleared-denominator $1/k$ two-term bound for all $k \ge 2$ and $k = 1$ \\
+Lemma~\ref{lem:cw}(ii) (Collatz-Wielandt) & \texttt{collatz\_wielandt\_upper\_bound} & General-dimension symmetric integer-ratio Collatz-Wielandt theorem \\
+Subcase $a=6, n=7$ and sample certs & \texttt{cert\_a6\_n7\_exp}, \texttt{cert\_a6\_n7\_resolvent\_lt}, \texttt{cert\_a2\_n3\_cw}, \texttt{cert\_a5\_n6\_exp} & Kernel-checked exact integer inequalities (no \texttt{native\_decide}) \\
+Real analysis ($\ln$, $\mathcal{L}$, Perron-Frobenius) & Analytic paper proofs + \texttt{verify\_zero\_float.py} & Not formalized in \texttt{Init}-only Lean; proved analytically and audited in exact $\Q$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+
+\bibitem{BollobasLeeLetzter2018}
+B.~Bollob\'as, J.~M.~Lee, and S.~Letzter,
+\emph{Eigenvalues of subgraphs of the cube},
+European Journal of Combinatorics \textbf{70} (2018), pp.\ 125 to 148,
+\url{https://doi.org/10.1016/j.ejc.2017.12.007}.
+
+\bibitem{BrouwerHaemers2012}
+A.~E.~Brouwer and W.~H.~Haemers,
+\emph{Spectra of Graphs},
+Universitext, Springer, New York, 2012.
+
+\bibitem{HammackImrichKlavzar2011}
+R.~Hammack, W.~Imrich, and S.~Klav\v{z}ar,
+\emph{Handbook of Product Graphs}, 2nd ed.,
+CRC Press, Boca Raton, 2011.
+
+\bibitem{Lindsey1964}
+J.~H.~Lindsey~II,
+\emph{Assignment of numbers to vertices},
+American Mathematical Monthly \textbf{71}(5) (1964), pp.\ 508 to 516.
+
+\bibitem{Mohanty2023}
+V.~Mohanty, S.~F.~Greenbury, T.~Sarkany, S.~Narayanan, K.~Dingle, S.~E.~Ahnert, and A.~A.~Louis,
+\emph{Maximum mutational robustness in genotype-phenotype maps follows a self-similar blancmange-like curve},
+Journal of The Royal Society Interface \textbf{20}(204) (2023), 20230169,
+\url{https://doi.org/10.1098/rsif.2023.0169}.
+
+\bibitem{Reeves2016}
+T.~Reeves, R.~S.~Farr, J.~Blundell, A.~Gallagher, and T.~M.~A.~Fink,
+\emph{Eigenvalues of neutral networks: interpolating between hypercubes},
+Discrete Mathematics \textbf{339}(4) (2016), pp.\ 1283 to 1290,
+\url{https://doi.org/10.1016/j.disc.2015.11.011};
+preprint \texttt{arXiv:1504.03065v2} (April 2015).
+
+\bibitem{vanNimwegen1999}
+E.~van~Nimwegen, J.~P.~Crutchfield, and M.~Huynen,
+\emph{Neutral evolution of mutational robustness},
+Proceedings of the National Academy of Sciences of the United States of America \textbf{96}(17) (1999), pp.\ 9716 to 9720.
+
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Complete Exact Integer Certificates for Base Cases (\texorpdfstring{$a \in \{2,3,4,5\}$}{a in \{2,3,4,5\}})}
+\label{app:certificates}
+
+To make this article completely self-contained, Tables~\ref{tab:certs-a2-a5}, \ref{tab:certs-a3}, and \ref{tab:certs-a4} list all $68$ exact integer Collatz-Wielandt certificates verifying the finite base regimes for $a \in \{2,3,4,5\}$. For any pair $(a, n_{\mathrm{hi}})$ with base-$a$ expansion $n_{\mathrm{hi}} = \sum_{j=0}^{L-1} c_j a^j$ ($c_{L-1} > 0$), the coordinate-orbit signatures $(t_{L-1}, \dots, t_0) \in \{0,1,2\}^L$ strictly lexicographically smaller than $(1,\dots,1)$ (omitting $t_j = 0$ when $c_j = 0$ and omitting $t_j = 2$ when $c_j = a - 1$) are ordered in ascending lexicographical order. For every row, the listed positive integer vector $v \in \mathbb{Z}_{>0}^m$ satisfies $q (Q_{n_{\mathrm{hi}},a} v)_i \le p v_i$ for all $1 \le i \le m$, and $a^p < M^{q(a-1)}$, certifying $\lambda_{n,a} \le p/q < (a-1)\log_a M$ for every integer $n \in [m_{\mathrm{lo}}, n_{\mathrm{hi}}]$.
+
+\begin{table}[htbp]
+\centering
+\caption{All $10$ base certificates for $a = 2$ and all $20$ exception certificates for $a = 5$.}
+\label{tab:certs-a2-a5}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}cccc>{\raggedright\arraybackslash}p{9.8cm}@{}}
+\toprule
+$a$ & $[m_{\mathrm{lo}}, n_{\mathrm{hi}}]$ & $M$ & $p/q$ & Positive integer Collatz-Wielandt vector $v \in \mathbb{Z}_{>0}^m$ \\
+\midrule
+2 & $3$ & $3$ & $15/10$ & {\ttfamily\tiny (28,\allowbreak 20,\allowbreak 20)} \\
+2 & $5$ & $5$ & $22/10$ & {\ttfamily\tiny (43,\allowbreak 36,\allowbreak 36,\allowbreak 33,\allowbreak 20)} \\
+2 & $6$ & $6$ & $25/10$ & {\ttfamily\tiny (28,\allowbreak 28,\allowbreak 20,\allowbreak 20,\allowbreak 20,\allowbreak 20)} \\
+2 & $7$ & $7$ & $27/10$ & {\ttfamily\tiny (30,\allowbreak 26,\allowbreak 26,\allowbreak 20,\allowbreak 26,\allowbreak 20,\allowbreak 20)} \\
+2 & $10$ & $9$ & $63/20$ & {\ttfamily\tiny (107,\allowbreak 107,\allowbreak 89,\allowbreak 89,\allowbreak 89,\allowbreak 89,\allowbreak 83,\allowbreak 83,\allowbreak 50,\allowbreak 50)} \\
+2 & $11$ & $10$ & $33/10$ & {\ttfamily\tiny (42,\allowbreak 39,\allowbreak 39,\allowbreak 33,\allowbreak 32,\allowbreak 31,\allowbreak 31,\allowbreak 30,\allowbreak 25,\allowbreak 20,\allowbreak 20)} \\
+2 & $12$ & $11$ & $69/20$ & {\ttfamily\tiny (28,\allowbreak 28,\allowbreak 28,\allowbreak 28,\allowbreak 20,\allowbreak 20,\allowbreak 20,\allowbreak 20,\allowbreak 20,\allowbreak 20,\allowbreak 20,\allowbreak 20)} \\
+2 & $13$ & $12$ & $71/20$ & {\ttfamily\tiny (43,\allowbreak 40,\allowbreak 40,\allowbreak 39,\allowbreak 35,\allowbreak 30,\allowbreak 30,\allowbreak 28,\allowbreak 35,\allowbreak 30,\allowbreak 30,\allowbreak 28,\allowbreak 20)} \\
+2 & $14$ & $13$ & $37/10$ & {\ttfamily\tiny (30,\allowbreak 30,\allowbreak 26,\allowbreak 26,\allowbreak 26,\allowbreak 26,\allowbreak 20,\allowbreak 20,\allowbreak 26,\allowbreak 26,\allowbreak 20,\allowbreak 20,\allowbreak 20,\allowbreak 20)} \\
+2 & $15$ & $14$ & $38/10$ & {\ttfamily\tiny (73,\allowbreak 69,\allowbreak 69,\allowbreak 63,\allowbreak 69,\allowbreak 63,\allowbreak 63,\allowbreak 50,\allowbreak 69,\allowbreak 63,\allowbreak 63,\allowbreak 50,\allowbreak 63,\allowbreak 50,\allowbreak 50)} \\
+\midrule
+5 & $6$ & $6$ & $41/10$ & {\ttfamily\tiny (81,\allowbreak 77,\allowbreak 77,\allowbreak 20)} \\
+5 & $7$ & $7$ & $42/10$ & {\ttfamily\tiny (63,\allowbreak 59,\allowbreak 59,\allowbreak 20)} \\
+5 & $11$ & $11$ & $51/10$ & {\ttfamily\tiny (51,\allowbreak 47,\allowbreak 47,\allowbreak 20)} \\
+5 & $12$ & $12$ & $53/10$ & {\ttfamily\tiny (42,\allowbreak 38,\allowbreak 38,\allowbreak 20)} \\
+5 & $16$ & $16$ & $62/10$ & {\ttfamily\tiny (41,\allowbreak 37,\allowbreak 37,\allowbreak 20)} \\
+5 & $17$ & $17$ & $63/10$ & {\ttfamily\tiny (35,\allowbreak 31,\allowbreak 31,\allowbreak 20)} \\
+5 & $21$ & $21$ & $72/10$ & {\ttfamily\tiny (36,\allowbreak 32,\allowbreak 32,\allowbreak 20)} \\
+5 & $22$ & $22$ & $74/10$ & {\ttfamily\tiny (31,\allowbreak 28,\allowbreak 28,\allowbreak 20)} \\
+5 & $26$ & $26$ & $161/20$ & {\ttfamily\tiny (160,\allowbreak 158,\allowbreak 158,\allowbreak 158,\allowbreak 157,\allowbreak 157,\allowbreak 20)} \\
+5 & $31$ & $31$ & $81/10$ & {\ttfamily\tiny (131,\allowbreak 130,\allowbreak 130,\allowbreak 126,\allowbreak 124,\allowbreak 124,\allowbreak 124,\allowbreak 124,\allowbreak 124,\allowbreak 35,\allowbreak 33,\allowbreak 33,\allowbreak 20)} \\
+5 & $36$ & $36$ & $83/10$ & {\ttfamily\tiny (98,\allowbreak 98,\allowbreak 98,\allowbreak 94,\allowbreak 92,\allowbreak 92,\allowbreak 92,\allowbreak 91,\allowbreak 91,\allowbreak 34,\allowbreak 32,\allowbreak 32,\allowbreak 20)} \\
+5 & $41$ & $41$ & $84/10$ & {\ttfamily\tiny (69,\allowbreak 68,\allowbreak 68,\allowbreak 65,\allowbreak 62,\allowbreak 62,\allowbreak 63,\allowbreak 62,\allowbreak 62,\allowbreak 34,\allowbreak 31,\allowbreak 31,\allowbreak 20)} \\
+5 & $46$ & $46$ & $87/10$ & {\ttfamily\tiny (44,\allowbreak 44,\allowbreak 44,\allowbreak 41,\allowbreak 39,\allowbreak 39,\allowbreak 33,\allowbreak 30,\allowbreak 30,\allowbreak 20)} \\
+5 & $51$ & $51$ & $91/10$ & {\ttfamily\tiny (90,\allowbreak 88,\allowbreak 88,\allowbreak 88,\allowbreak 87,\allowbreak 87,\allowbreak 20)} \\
+5 & $56$ & $56$ & $92/10$ & {\ttfamily\tiny (78,\allowbreak 78,\allowbreak 78,\allowbreak 74,\allowbreak 72,\allowbreak 72,\allowbreak 72,\allowbreak 72,\allowbreak 72,\allowbreak 33,\allowbreak 31,\allowbreak 31,\allowbreak 20)} \\
+5 & $61$ & $61$ & $93/10$ & {\ttfamily\tiny (63,\allowbreak 63,\allowbreak 63,\allowbreak 60,\allowbreak 57,\allowbreak 57,\allowbreak 57,\allowbreak 57,\allowbreak 57,\allowbreak 33,\allowbreak 30,\allowbreak 30,\allowbreak 20)} \\
+5 & $66$ & $66$ & $95/10$ & {\ttfamily\tiny (49,\allowbreak 49,\allowbreak 49,\allowbreak 46,\allowbreak 44,\allowbreak 44,\allowbreak 44,\allowbreak 43,\allowbreak 43,\allowbreak 32,\allowbreak 29,\allowbreak 29,\allowbreak 20)} \\
+5 & $71$ & $71$ & $98/10$ & {\ttfamily\tiny (37,\allowbreak 37,\allowbreak 37,\allowbreak 34,\allowbreak 32,\allowbreak 32,\allowbreak 31,\allowbreak 28,\allowbreak 28,\allowbreak 20)} \\
+5 & $76$ & $76$ & $101/10$ & {\ttfamily\tiny (67,\allowbreak 64,\allowbreak 64,\allowbreak 64,\allowbreak 64,\allowbreak 64,\allowbreak 20)} \\
+5 & $81$ & $81$ & $102/10$ & {\ttfamily\tiny (61,\allowbreak 60,\allowbreak 60,\allowbreak 57,\allowbreak 55,\allowbreak 55,\allowbreak 55,\allowbreak 54,\allowbreak 54,\allowbreak 32,\allowbreak 30,\allowbreak 30,\allowbreak 20)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{All $17$ base certificates for $a = 3$ covering the main segment $[4,26]$ (excluding $9$) and the strong segment $[29,80]$.}
+\label{tab:certs-a3}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}ccc>{\raggedright\arraybackslash}p{10.5cm}@{}}
+\toprule
+$[m_{\mathrm{lo}}, n_{\mathrm{hi}}]$ & $M$ & $p/q$ & Positive integer Collatz-Wielandt vector $v \in \mathbb{Z}_{>0}^m$ \\
+\midrule
+$[4,5]$ & $4$ & $25/10$ & {\ttfamily\tiny (30,\allowbreak 24,\allowbreak 20)} \\
+$[6,7]$ & $6$ & $65/20$ & {\ttfamily\tiny (32,\allowbreak 26,\allowbreak 26,\allowbreak 20)} \\
+$8$ & $8$ & $36/10$ & {\ttfamily\tiny (26,\allowbreak 20,\allowbreak 20)} \\
+$[10,12]$ & $10$ & $419/100$ & {\ttfamily\tiny (43,\allowbreak 43,\allowbreak 37,\allowbreak 37,\allowbreak 37,\allowbreak 37,\allowbreak 20,\allowbreak 20)} \\
+$[13,16]$ & $13$ & $93/20$ & {\ttfamily\tiny (92,\allowbreak 87,\allowbreak 87,\allowbreak 82,\allowbreak 71,\allowbreak 71,\allowbreak 74,\allowbreak 62,\allowbreak 62,\allowbreak 50)} \\
+$[17,20]$ & $17$ & $103/20$ & {\ttfamily\tiny (41,\allowbreak 37,\allowbreak 36,\allowbreak 35,\allowbreak 20)} \\
+$[21,23]$ & $21$ & $55/10$ & {\ttfamily\tiny (34,\allowbreak 32,\allowbreak 32,\allowbreak 28,\allowbreak 27,\allowbreak 26,\allowbreak 25,\allowbreak 21,\allowbreak 20)} \\
+$[24,25]$ & $24$ & $115/20$ & {\ttfamily\tiny (32,\allowbreak 30,\allowbreak 30,\allowbreak 28,\allowbreak 24,\allowbreak 24,\allowbreak 28,\allowbreak 24,\allowbreak 24,\allowbreak 20)} \\
+$26$ & $26$ & $59/10$ & {\ttfamily\tiny (26,\allowbreak 24,\allowbreak 24,\allowbreak 20,\allowbreak 24,\allowbreak 20,\allowbreak 20)} \\
+$[29,32]$ & $28$ & $1213/200$ & {\ttfamily\tiny (394,\allowbreak 388,\allowbreak 387,\allowbreak 371,\allowbreak 368,\allowbreak 365,\allowbreak 364,\allowbreak 363,\allowbreak 362,\allowbreak 359,\allowbreak 358,\allowbreak 357,\allowbreak 118,\allowbreak 103,\allowbreak 100)} \\
+$[33,41]$ & $32$ & $63/10$ & {\ttfamily\tiny (281,\allowbreak 278,\allowbreak 277,\allowbreak 272,\allowbreak 270,\allowbreak 268,\allowbreak 262,\allowbreak 256,\allowbreak 255,\allowbreak 239,\allowbreak 236,\allowbreak 233,\allowbreak 234,\allowbreak 232,\allowbreak 232,\allowbreak 228,\allowbreak 227,\allowbreak 225,\allowbreak 160,\allowbreak 155,\allowbreak 154,\allowbreak 138,\allowbreak 136,\allowbreak 133,\allowbreak 118,\allowbreak 103,\allowbreak 100)} \\
+$[42,51]$ & $41$ & $338/50$ & {\ttfamily\tiny (693,\allowbreak 693,\allowbreak 648,\allowbreak 648,\allowbreak 648,\allowbreak 648,\allowbreak 545,\allowbreak 545,\allowbreak 615,\allowbreak 615,\allowbreak 500,\allowbreak 500,\allowbreak 500,\allowbreak 500)} \\
+$[52,61]$ & $51$ & $1431/200$ & {\ttfamily\tiny (594,\allowbreak 580,\allowbreak 580,\allowbreak 565,\allowbreak 524,\allowbreak 524,\allowbreak 503,\allowbreak 498,\allowbreak 498,\allowbreak 494,\allowbreak 486,\allowbreak 486,\allowbreak 328,\allowbreak 289,\allowbreak 289,\allowbreak 250)} \\
+$[62,70]$ & $61$ & $373/50$ & {\ttfamily\tiny (192,\allowbreak 189,\allowbreak 189,\allowbreak 187,\allowbreak 181,\allowbreak 181,\allowbreak 185,\allowbreak 179,\allowbreak 179,\allowbreak 174,\allowbreak 158,\allowbreak 158,\allowbreak 151,\allowbreak 149,\allowbreak 149,\allowbreak 148,\allowbreak 144,\allowbreak 144,\allowbreak 144,\allowbreak 139,\allowbreak 139,\allowbreak 135,\allowbreak 120,\allowbreak 120,\allowbreak 131,\allowbreak 116,\allowbreak 116,\allowbreak 100)} \\
+$[71,76]$ & $70$ & $386/50$ & {\ttfamily\tiny (188,\allowbreak 186,\allowbreak 186,\allowbreak 182,\allowbreak 177,\allowbreak 177,\allowbreak 177,\allowbreak 175,\allowbreak 175,\allowbreak 171,\allowbreak 166,\allowbreak 166,\allowbreak 159,\allowbreak 144,\allowbreak 144,\allowbreak 144,\allowbreak 141,\allowbreak 141,\allowbreak 171,\allowbreak 166,\allowbreak 166,\allowbreak 159,\allowbreak 144,\allowbreak 144,\allowbreak 144,\allowbreak 141,\allowbreak 141,\allowbreak 133,\allowbreak 119,\allowbreak 119,\allowbreak 100)} \\
+$[77,79]$ & $76$ & $394/50$ & {\ttfamily\tiny (147,\allowbreak 144,\allowbreak 144,\allowbreak 141,\allowbreak 136,\allowbreak 136,\allowbreak 141,\allowbreak 136,\allowbreak 136,\allowbreak 131,\allowbreak 115,\allowbreak 115,\allowbreak 141,\allowbreak 136,\allowbreak 136,\allowbreak 131,\allowbreak 115,\allowbreak 115,\allowbreak 131,\allowbreak 115,\allowbreak 115,\allowbreak 100)} \\
+$80$ & $79$ & $159/20$ & {\ttfamily\tiny (123,\allowbreak 120,\allowbreak 120,\allowbreak 115,\allowbreak 120,\allowbreak 115,\allowbreak 115,\allowbreak 100,\allowbreak 120,\allowbreak 115,\allowbreak 115,\allowbreak 100,\allowbreak 115,\allowbreak 100,\allowbreak 100)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{All $21$ base certificates for $a = 4$ covering the main segment $[5,63]$ (excluding $16$) and the strong segment $[66,255]$.}
+\label{tab:certs-a4}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}ccc>{\raggedright\arraybackslash}p{10.5cm}@{}}
+\toprule
+$[m_{\mathrm{lo}}, n_{\mathrm{hi}}]$ & $M$ & $p/q$ & Positive integer Collatz-Wielandt vector $v \in \mathbb{Z}_{>0}^m$ \\
+\midrule
+$[5,6]$ & $5$ & $33/10$ & {\ttfamily\tiny (45,\allowbreak 40,\allowbreak 40,\allowbreak 20)} \\
+$[7,9]$ & $7$ & $42/10$ & {\ttfamily\tiny (41,\allowbreak 36,\allowbreak 36,\allowbreak 20)} \\
+$[10,11]$ & $10$ & $47/10$ & {\ttfamily\tiny (26,\allowbreak 22,\allowbreak 20)} \\
+$[12,14]$ & $12$ & $1075/200$ & {\ttfamily\tiny (364,\allowbreak 307,\allowbreak 307,\allowbreak 250)} \\
+$15$ & $15$ & $57/10$ & {\ttfamily\tiny (24,\allowbreak 20,\allowbreak 20)} \\
+$[17,21]$ & $17$ & $613/100$ & {\ttfamily\tiny (93,\allowbreak 92,\allowbreak 92,\allowbreak 88,\allowbreak 85,\allowbreak 85,\allowbreak 85,\allowbreak 85,\allowbreak 85,\allowbreak 34,\allowbreak 31,\allowbreak 31,\allowbreak 20)} \\
+$[22,30]$ & $22$ & $1337/200$ & {\ttfamily\tiny (419,\allowbreak 404,\allowbreak 404,\allowbreak 389,\allowbreak 351,\allowbreak 351,\allowbreak 343,\allowbreak 297,\allowbreak 297,\allowbreak 250)} \\
+$[31,42]$ & $31$ & $743/100$ & {\ttfamily\tiny (494,\allowbreak 481,\allowbreak 481,\allowbreak 462,\allowbreak 424,\allowbreak 424,\allowbreak 419,\allowbreak 410,\allowbreak 410,\allowbreak 340,\allowbreak 303,\allowbreak 303,\allowbreak 250)} \\
+$[43,51]$ & $43$ & $813/100$ & {\ttfamily\tiny (102,\allowbreak 94,\allowbreak 91,\allowbreak 89,\allowbreak 50)} \\
+$[52,59]$ & $52$ & $171/20$ & {\ttfamily\tiny (1467,\allowbreak 1419,\allowbreak 1410,\allowbreak 1260,\allowbreak 1216,\allowbreak 1183,\allowbreak 1158,\allowbreak 1025,\allowbreak 1000)} \\
+$[60,62]$ & $60$ & $88/10$ & {\ttfamily\tiny (28,\allowbreak 27,\allowbreak 27,\allowbreak 26,\allowbreak 23,\allowbreak 23,\allowbreak 26,\allowbreak 23,\allowbreak 23,\allowbreak 20)} \\
+$63$ & $63$ & $89/10$ & {\ttfamily\tiny (24,\allowbreak 23,\allowbreak 23,\allowbreak 20,\allowbreak 23,\allowbreak 20,\allowbreak 20)} \\
+$[66,73]$ & $65$ & $4516/500$ & {\ttfamily\tiny (3173,\allowbreak 3158,\allowbreak 3158,\allowbreak 3122,\allowbreak 3066,\allowbreak 3066,\allowbreak 3068,\allowbreak 3058,\allowbreak 3058,\allowbreak 3039,\allowbreak 3035,\allowbreak 3035,\allowbreak 3026,\allowbreak 3018,\allowbreak 3018,\allowbreak 3019,\allowbreak 3015,\allowbreak 3015,\allowbreak 696,\allowbreak 639,\allowbreak 639,\allowbreak 500)} \\
+$[74,101]$ & $73$ & $4642/500$ & {\ttfamily\tiny (2081,\allowbreak 2075,\allowbreak 2075,\allowbreak 2056,\allowbreak 2041,\allowbreak 2041,\allowbreak 2042,\allowbreak 2036,\allowbreak 2036,\allowbreak 1950,\allowbreak 1936,\allowbreak 1936,\allowbreak 1895,\allowbreak 1840,\allowbreak 1840,\allowbreak 1840,\allowbreak 1831,\allowbreak 1831,\allowbreak 1840,\allowbreak 1835,\allowbreak 1835,\allowbreak 1823,\allowbreak 1814,\allowbreak 1814,\allowbreak 1814,\allowbreak 1810,\allowbreak 1810,\allowbreak 1076,\allowbreak 1062,\allowbreak 1062,\allowbreak 1018,\allowbreak 959,\allowbreak 959,\allowbreak 960,\allowbreak 950,\allowbreak 950,\allowbreak 708,\allowbreak 655,\allowbreak 655,\allowbreak 500)} \\
+$[102,127]$ & $101$ & $1997/200$ & {\ttfamily\tiny (60,\allowbreak 60,\allowbreak 60,\allowbreak 58,\allowbreak 60,\allowbreak 58,\allowbreak 58,\allowbreak 53,\allowbreak 58,\allowbreak 56,\allowbreak 56,\allowbreak 50,\allowbreak 56,\allowbreak 50,\allowbreak 50)} \\
+$[128,171]$ & $127$ & $524/50$ & {\ttfamily\tiny (476,\allowbreak 473,\allowbreak 473,\allowbreak 466,\allowbreak 462,\allowbreak 459,\allowbreak 455,\allowbreak 448,\allowbreak 447,\allowbreak 419,\allowbreak 412,\allowbreak 408,\allowbreak 402,\allowbreak 400,\allowbreak 399,\allowbreak 395,\allowbreak 392,\allowbreak 391,\allowbreak 339,\allowbreak 333,\allowbreak 332,\allowbreak 305,\allowbreak 298,\allowbreak 294,\allowbreak 280,\allowbreak 254,\allowbreak 250)} \\
+$[172,206]$ & $171$ & $5563/500$ & {\ttfamily\tiny (5549,\allowbreak 5474,\allowbreak 5474,\allowbreak 5399,\allowbreak 5118,\allowbreak 5118,\allowbreak 4866,\allowbreak 4847,\allowbreak 4847,\allowbreak 4828,\allowbreak 4786,\allowbreak 4786,\allowbreak 3038,\allowbreak 2769,\allowbreak 2769,\allowbreak 2500)} \\
+$[207,235]$ & $206$ & $11529/1000$ & {\ttfamily\tiny (841,\allowbreak 835,\allowbreak 834,\allowbreak 821,\allowbreak 814,\allowbreak 809,\allowbreak 802,\allowbreak 788,\allowbreak 787,\allowbreak 732,\allowbreak 719,\allowbreak 710,\allowbreak 698,\allowbreak 694,\allowbreak 693,\allowbreak 685,\allowbreak 680,\allowbreak 676,\allowbreak 659,\allowbreak 647,\allowbreak 646,\allowbreak 596,\allowbreak 585,\allowbreak 577,\allowbreak 555,\allowbreak 506,\allowbreak 500)} \\
+$[236,249]$ & $235$ & $1181/100$ & {\ttfamily\tiny (429,\allowbreak 426,\allowbreak 426,\allowbreak 419,\allowbreak 412,\allowbreak 412,\allowbreak 413,\allowbreak 410,\allowbreak 410,\allowbreak 403,\allowbreak 396,\allowbreak 396,\allowbreak 381,\allowbreak 354,\allowbreak 354,\allowbreak 355,\allowbreak 350,\allowbreak 350,\allowbreak 403,\allowbreak 396,\allowbreak 396,\allowbreak 381,\allowbreak 354,\allowbreak 354,\allowbreak 355,\allowbreak 350,\allowbreak 350,\allowbreak 333,\allowbreak 308,\allowbreak 308,\allowbreak 250)} \\
+$[250,254]$ & $249$ & $597/50$ & {\ttfamily\tiny (324,\allowbreak 321,\allowbreak 321,\allowbreak 317,\allowbreak 310,\allowbreak 310,\allowbreak 317,\allowbreak 310,\allowbreak 310,\allowbreak 303,\allowbreak 277,\allowbreak 277,\allowbreak 317,\allowbreak 310,\allowbreak 310,\allowbreak 303,\allowbreak 277,\allowbreak 277,\allowbreak 303,\allowbreak 277,\allowbreak 277,\allowbreak 250)} \\
+$255$ & $254$ & $599/50$ & {\ttfamily\tiny (287,\allowbreak 284,\allowbreak 284,\allowbreak 277,\allowbreak 284,\allowbreak 277,\allowbreak 277,\allowbreak 250,\allowbreak 284,\allowbreak 277,\allowbreak 277,\allowbreak 250,\allowbreak 277,\allowbreak 250,\allowbreak 250)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\end{document}

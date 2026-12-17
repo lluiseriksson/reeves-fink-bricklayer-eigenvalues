@@ -1,0 +1,7 @@
+name = "BricklayerEigenvalues"
+version = "0.1.0"
+defaultTargets = ["BricklayerEigenvalues"]
+
+[[lean_lib]]
+name = "BricklayerEigenvalues"
+moreLeanArgs = ["-DwarningAsError=true"]

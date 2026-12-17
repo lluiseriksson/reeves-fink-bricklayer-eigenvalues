@@ -1,0 +1,16 @@
+import BricklayerEigenvalues
+
+#print axioms BricklayerEigenvalues.two_by_two_sos_identity
+#print axioms BricklayerEigenvalues.two_by_two_rayleigh_psd
+#print axioms BricklayerEigenvalues.rayleigh_jensen_det_identity
+#print axioms BricklayerEigenvalues.reciprocal_two_term_bound
+#print axioms BricklayerEigenvalues.collatz_wielandt_upper_bound
+#print axioms BricklayerEigenvalues.isPowerOf_dec
+#print axioms BricklayerEigenvalues.not_isPowerOf_of_mul
+#print axioms BricklayerEigenvalues.not_isPowerOf_mod_nonzero
+#print axioms BricklayerEigenvalues.quotient_contraction_induction
+#print axioms BricklayerEigenvalues.staircase_induction_levels
+#print axioms BricklayerEigenvalues.cert_a6_n7_exp
+#print axioms BricklayerEigenvalues.cert_a6_n7_resolvent_lt
+#print axioms BricklayerEigenvalues.cert_a2_n3_cw
+#print axioms BricklayerEigenvalues.cert_a5_n6_exp
