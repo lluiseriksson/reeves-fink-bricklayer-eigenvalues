@@ -2,7 +2,7 @@
   BricklayerEigenvalues.Certificates
   Init-only Lean 4.36.0 exact integer/rational verification of the a = 6
   isolated base case (n = 7) and representative Collatz-Wielandt integer
-  certificates, using only kernel-checked `decide` / `omega` (zero native_decide).
+  certificates, using only kernel-checked `decide` and `omega`.
 
   Author: Lluis Eriksson
   License: MIT
